@@ -1,0 +1,12 @@
+.git
+.env
+.venv
+venv
+__pycache__
+*.pyc
+allure-results
+allure-report
+reports
+screenshots
+.pytest_cache
+.DS_Store

@@ -19,7 +19,8 @@ _current_page = None
 def browser_instance():
     """Launch Firefox browser for testing."""
     with sync_playwright() as pw:
-        browser = pw.firefox.launch(headless=False)
+        headless = os.getenv("HEADLESS", "false").lower() == "true"
+        browser = pw.firefox.launch(headless=headless)
         yield browser
         browser.close()
 

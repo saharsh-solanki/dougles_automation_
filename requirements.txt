@@ -5,7 +5,7 @@ pytest-playwright>=0.4.3
 pytest-bdd>=7.0.0
 
 # Reporting
-pytest-html>=4.1.0
+pytest-html>=3.2.0,<4.0.0
 allure-pytest>=2.13.0
 
 # Configuration
