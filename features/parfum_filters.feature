@@ -15,4 +15,4 @@ Feature: Douglas Parfum Page Filters
     Examples:
       | filter_category | filter_value        | expected_brand |
       | Produktart      | Eau de Parfum       | Miss Dior      |
-      | Marke           | Abercrombie & Fitch | Miss Dior      |
+      | Marke           | Abercrombie & Fitch | Fierce         |
