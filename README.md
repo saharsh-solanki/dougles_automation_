@@ -1,21 +1,16 @@
 # Douglas.de Test Automation Framework
 
-Automated test suite for [douglas.de](https://www.douglas.de/de) built with **Playwright + Python** using the **Page Object Model** pattern.
+Automated test suite for [douglas.de](https://www.douglas.de/de) built with **Playwright + Python** using **Page Object Model** and **BDD (Gherkin)**.
 
 ## Tech Stack
 
 - **Language:** Python 3.10+
-- **Test Framework:** Pytest
-- **Browser Automation:** Playwright
-- **Reporting:** Allure + Playwright HTML Reports
+- **Test Framework:** Pytest + pytest-bdd
+- **Browser Automation:** Playwright (Firefox)
+- **BDD:** Gherkin feature files
+- **Reporting:** Allure + pytest-html + screenshot on failure
 - **Containerization:** Docker
 - **CI/CD:** GitHub Actions
-
-## Prerequisites
-
-- Python 3.10 or higher
-- pip (Python package manager)
-- Git
 
 ## Setup
 
@@ -36,20 +31,9 @@ source venv/bin/activate        # macOS/Linux
 
 ### 3. Install dependencies
 
-**Option A** — using requirements.txt (simple):
-
 ```bash
 pip install -r requirements.txt
 ```
-
-**Option B** — using pyproject.toml (modern, also installs the project as a package):
-
-```bash
-pip install -e .
-```
-
-> Both install the same packages. Option B additionally registers the project itself,
-> which makes imports cleaner. Use whichever you prefer.
 
 ### 4. Install Playwright browsers
 
@@ -57,38 +41,31 @@ pip install -e .
 playwright install
 ```
 
-This downloads Chromium, Firefox, and WebKit browsers that Playwright uses for testing.
-
 ### 5. Set up environment variables
 
 ```bash
 cp .env.example .env
 ```
 
-Edit `.env` if you need to change any default values (base URL, timeouts, etc.).
-
 ## Project Structure
 
 ```
 dougle_automation_framework/
-├── pages/                  # Page Object Model classes
-│   ├── __init__.py
-│   ├── base_page.py        # Shared helper methods (click, wait, scroll)
-│   ├── home_page.py        # Homepage: cookie consent + navigation
-│   └── parfum_page.py      # Parfum page: filters + product listing
-├── tests/                  # Test cases
-│   ├── __init__.py
-│   └── test_parfum_filters.py  # Data-driven filter validation tests
-├── test_data/              # Test data for data-driven testing
-│   ├── __init__.py
-│   └── filter_scenarios.json   # Filter combinations (positive + negative)
-├── conftest.py             # Pytest fixtures (browser setup, screenshots)
-├── pyproject.toml          # Project config (dependencies, pytest, formatters)
-├── requirements.txt        # Dependencies (for pip / Docker compatibility)
-├── .env.example            # Environment config template
-├── .gitignore              # Git ignore rules
-├── Dockerfile              # Container setup
-└── docker-compose.yml      # Run tests in Docker
+├── pages/                      # Page Object Model classes
+│   ├── base_page.py            # Shared helper methods (click, wait, scroll)
+│   ├── home_page.py            # Homepage: cookie consent + navigation
+│   └── parfum_page.py          # Parfum page: filters + product listing
+├── features/                   # BDD Gherkin feature files
+│   └── parfum_filters.feature  # Filter test scenarios
+├── tests/                      # BDD step definitions
+│   └── test_parfum_filters.py  # Step implementations
+├── conftest.py                 # Pytest fixtures (browser, pages, screenshots)
+├── pyproject.toml              # Project config (dependencies, pytest settings)
+├── requirements.txt            # Dependencies
+├── Dockerfile                  # Container setup
+├── .github/workflows/tests.yml # CI pipeline
+├── .env.example                # Environment config template
+└── .gitignore                  # Git ignore rules
 ```
 
 ## Running Tests
@@ -96,39 +73,71 @@ dougle_automation_framework/
 ### Run all tests
 
 ```bash
-pytest
+python -m pytest tests/ -v -s
 ```
 
-### Run with a specific browser
+### Run a specific scenario
 
 ```bash
-pytest --browser chromium
-pytest --browser firefox
-pytest --browser webkit
+python -m pytest tests/ -k "Parfum page loads" -v -s
 ```
 
-### Run only positive or negative tests
+### Run in headless mode
 
 ```bash
-pytest -m positive
-pytest -m negative
+HEADLESS=true python -m pytest tests/ -v
 ```
 
-### Run with Allure reporting
+## Reports
+
+### pytest-html report
+
+Generated automatically after each run:
 
 ```bash
-pytest --alluredir=allure-results
+open reports/report.html
+```
+
+### Allure report
+
+Install Allure CLI first:
+
+```bash
+brew install allure
+```
+
+Then after running tests:
+
+```bash
 allure serve allure-results
 ```
 
-### Run in headed mode (see the browser)
+### Failure screenshots
 
-Set `HEADLESS=false` in your `.env` file, then run normally.
+Saved automatically to `screenshots/` when a test fails.
+
+## Docker
+
+### Build and run
+
+```bash
+docker build -t douglas-tests .
+docker run --rm \
+  -v $(pwd)/allure-results:/app/allure-results \
+  -v $(pwd)/reports:/app/reports \
+  -v $(pwd)/screenshots:/app/screenshots \
+  -e HEADLESS=true \
+  douglas-tests
+```
+
+## CI/CD
+
+Tests run automatically on push/PR to `main` via GitHub Actions. Reports and screenshots are uploaded as artifacts.
 
 ## Design Decisions
 
-- **Page Object Model (POM):** Separates page interactions from test logic. If a UI element changes, only the page class needs updating — not every test.
-- **Data-driven testing:** Test scenarios live in JSON files, not hardcoded in test code. Adding a new scenario requires zero code changes.
+- **Page Object Model (POM):** Separates page interactions from test logic. If a UI element changes, only the page class needs updating.
+- **BDD with Gherkin:** Test scenarios are written in plain English in `.feature` files, making them readable by non-technical stakeholders.
+- **Firefox browser:** Douglas.de blocks Chromium-based automation (bot detection). Firefox works without issues.
 - **No hardcoded values:** All configurable values (URLs, timeouts, viewport) come from `.env`.
-- **Cross-browser support:** Same tests run on Chromium, Firefox, and WebKit via a single CLI flag.
-- **Screenshot on failure:** Automatic screenshot capture when a test fails, attached to the Allure report for debugging.
+- **Screenshot on failure:** Automatic full-page screenshot capture attached to the Allure report for debugging.
